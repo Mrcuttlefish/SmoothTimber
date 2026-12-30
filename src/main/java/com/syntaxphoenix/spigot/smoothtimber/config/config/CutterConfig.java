@@ -55,6 +55,8 @@ public final class CutterConfig extends STConfig {
     public static int AUTO_SAPLING_CHECK_INTERVAL = 20;
     public static List<Material> AUTO_SAPLING_MATERIALS = new ArrayList<>();
 
+    public static String LOGGING_PLUGIN_CHECK = "hit";
+
     public static boolean ENABLE_LUCK = false;
     public static double LUCK_MULTIPLIER = 1.0;
 
@@ -155,6 +157,13 @@ public final class CutterConfig extends STConfig {
         }
         if (AUTO_SAPLING_CHECK_INTERVAL <= 0) {
             set("options.auto-sapling.check-interval", AUTO_SAPLING_CHECK_INTERVAL = 20);
+        }
+
+        LOGGING_PLUGIN_CHECK = check("options.logging-plugin-check", LOGGING_PLUGIN_CHECK);
+        LOGGING_PLUGIN_CHECK = LOGGING_PLUGIN_CHECK == null ? "hit" : LOGGING_PLUGIN_CHECK.trim().toLowerCase();
+        if (!LOGGING_PLUGIN_CHECK.equals("all") && !LOGGING_PLUGIN_CHECK.equals("hit") && !LOGGING_PLUGIN_CHECK.equals("none")) {
+            getLogger().warning("Unknown logging-plugin-check '" + LOGGING_PLUGIN_CHECK + "' (expected 'all', 'hit' or 'none'); using 'hit'.");
+            set("options.logging-plugin-check", LOGGING_PLUGIN_CHECK = "hit");
         }
 
         ENABLE_LUCK = check("enchantments.fortune.enabled", ENABLE_LUCK);

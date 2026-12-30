@@ -3,6 +3,7 @@ package com.syntaxphoenix.spigot.smoothtimber.utilities.locate;
 import java.util.List;
 
 import org.bukkit.Location;
+import org.bukkit.block.BlockState;
 
 import com.syntaxphoenix.spigot.smoothtimber.utilities.limit.IntCounter;
 
@@ -17,5 +18,13 @@ public abstract class LocationResolver {
     }
 
     public abstract boolean isPlayerPlaced(Location location);
+
+    /**
+     * Asks the logging plugin itself if a player placed the block. This may query
+     * a database, so it must not be called on the thread that owns the block.
+     */
+    public boolean isLoggedAsPlayerPlaced(final Location location, final BlockState state) {
+        return false;
+    }
 
 }

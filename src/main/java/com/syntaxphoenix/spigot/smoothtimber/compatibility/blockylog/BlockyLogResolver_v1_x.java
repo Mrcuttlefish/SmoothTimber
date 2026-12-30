@@ -6,6 +6,7 @@ import java.util.List;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.World;
+import org.bukkit.block.BlockState;
 
 import com.syntaxphoenix.blocky.log.BlockyWorld;
 import com.syntaxphoenix.spigot.smoothtimber.utilities.PluginUtils;
@@ -53,6 +54,15 @@ public final class BlockyLogResolver_v1_x extends LocationResolver {
             }
         }
         return resolved;
+    }
+
+    @Override
+    public boolean isLoggedAsPlayerPlaced(final Location location, final BlockState state) {
+        final BlockyWorld world = BlockyWorld.get(location.getWorld());
+        final int chunkX = location.getBlockX() >> 4;
+        final int chunkZ = location.getBlockZ() >> 4;
+        return world.containsChunk(chunkX, chunkZ)
+            && world.getChunk(chunkX, chunkZ).containsBlock(location.getBlockX(), location.getBlockY(), location.getBlockZ());
     }
 
     @Override

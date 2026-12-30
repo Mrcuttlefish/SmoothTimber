@@ -93,6 +93,11 @@ public class CoreProtectResolver extends LocationResolver {
         return block != null && isPlayerPlaced(location, block);
     }
 
+    @Override
+    public boolean isLoggedAsPlayerPlaced(final Location location, final BlockState state) {
+        return compat.isPlayerPlaced(state);
+    }
+
     private boolean isPlayerPlaced(final Location location, final BlockState block) {
         return PlacedBlockTracker.isPlayerPlaced(location) || compat.isPlayerPlaced(block);
     }

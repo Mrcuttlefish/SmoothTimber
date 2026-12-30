@@ -1,13 +1,16 @@
 package com.syntaxphoenix.spigot.smoothtimber.listener;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockState;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -29,6 +32,8 @@ import com.syntaxphoenix.spigot.smoothtimber.utilities.PluginUtils;
 import com.syntaxphoenix.spigot.smoothtimber.utilities.TreeReplanter;
 import com.syntaxphoenix.spigot.smoothtimber.utilities.cooldown.CooldownHelper;
 import com.syntaxphoenix.spigot.smoothtimber.utilities.limit.Limiter;
+import com.syntaxphoenix.spigot.smoothtimber.utilities.locate.DefaultResolver;
+import com.syntaxphoenix.spigot.smoothtimber.utilities.locate.LocationResolver;
 import com.syntaxphoenix.spigot.smoothtimber.utilities.locate.Locator;
 import com.syntaxphoenix.spigot.smoothtimber.version.manager.VersionChanger;
 import com.syntaxphoenix.spigot.smoothtimber.version.manager.WoodType;
@@ -36,6 +41,9 @@ import com.syntaxphoenix.syntaxapi.random.NumberGeneratorType;
 import com.syntaxphoenix.syntaxapi.random.RandomNumberGenerator;
 
 public class BlockBreakListener implements Listener {
+
+    private volatile boolean warnedEmptyScan = false;
+    private volatile boolean warnedFailedLookup = false;
 
     private final RandomNumberGenerator generator = NumberGeneratorType.MURMUR.create(System.currentTimeMillis() >> 3);
 
@@ -91,7 +99,34 @@ public class BlockBreakListener implements Listener {
             }
 
             final Location location = event.getBlock().getLocation();
-            if (Locator.isPlayerPlaced(location)) {
+            if (Locator.onOwningThread(() -> Locator.isPlayerPlaced(location))) {
+                return;
+            }
+
+            final int limit = Limiter.getLimit(player);
+            final ArrayList<Location> woodBlocks = new ArrayList<>();
+            final Map<Location, BlockState> states = new HashMap<>();
+            try {
+                Locator.onOwningThread(() -> {
+                    Locator.locateWood(location, woodBlocks, limit);
+                    for (final Location woodBlock : woodBlocks) {
+                        states.put(woodBlock, woodBlock.getBlock().getState());
+                    }
+                    return null;
+                });
+            } catch (final RuntimeException exception) {
+                PluginUtils.sendConsoleError("Failed to locate the tree, the block is broken normally instead", exception);
+                return;
+            }
+
+            if (woodBlocks.isEmpty()) {
+                if (!warnedEmptyScan) {
+                    warnedEmptyScan = true;
+                    Bukkit.getLogger().warning("[SmoothTimber] The tree detection found no wood at " + location + " (block: "
+                        + event.getBlock().getType() + ", platform: " + Platform.getPlatform().getClass().getSimpleName() + ", radius: "
+                        + CutterConfig.CHECK_RADIUS + ", depth: " + CutterConfig.ROOT_DEPTH + ", limit: " + limit
+                        + "). The block is broken normally instead.");
+                }
                 return;
             }
 
@@ -100,10 +135,24 @@ public class BlockBreakListener implements Listener {
 
             Platform.getPlatform().asyncTask((Runnable) () -> {
                 final int maxItems = CutterConfig.ENABLE_LUCK ? change.getMaxDropCount(tool) : 1;
-                final ArrayList<Location> woodBlocks = new ArrayList<>();
-                final int limit = Limiter.getLimit(player);
-
-                Locator.locateWood(location, woodBlocks, limit);
+                final LocationResolver resolver = Locator.getLocationResolver();
+                final String check = CutterConfig.LOGGING_PLUGIN_CHECK;
+                if (!(resolver instanceof DefaultResolver) && !"none".equals(check)) {
+                    if (isLoggedAsPlayerPlaced(resolver, location, states.get(location))) {
+                        CooldownHelper.reset(player);
+                        breakNormally(location, change, tool);
+                        return;
+                    }
+                    if ("all".equals(check)) {
+                        woodBlocks.removeIf(woodBlock -> !woodBlock.equals(location)
+                            && isLoggedAsPlayerPlaced(resolver, woodBlock, states.get(woodBlock)));
+                    }
+                    if (woodBlocks.isEmpty()) {
+                        CooldownHelper.reset(player);
+                        breakNormally(location, change, tool);
+                        return;
+                    }
+                }
 
                 if (SmoothTimber.triggerChopEvent(player, location, change, tool, woodBlocks, limit)) {
                     CooldownHelper.reset(player);
@@ -191,4 +240,30 @@ public class BlockBreakListener implements Listener {
         }
 
     }
+
+    private boolean isLoggedAsPlayerPlaced(final LocationResolver resolver, final Location location, final BlockState state) {
+        if (state == null) {
+            return false;
+        }
+        try {
+            return resolver.isLoggedAsPlayerPlaced(location, state);
+        } catch (final RuntimeException exception) {
+            if (!warnedFailedLookup) {
+                warnedFailedLookup = true;
+                PluginUtils.sendConsoleError("Failed to check if a block was placed by a player using "
+                    + resolver.getClass().getSimpleName() + ", such blocks are treated as natural (only reported once)", exception);
+            }
+            return false;
+        }
+    }
+
+    private void breakNormally(final Location location, final VersionChanger change, final ItemStack tool) {
+        Platform.getPlatform().regionalSyncTask(location, () -> {
+            final Block block = location.getBlock();
+            if (change.isWoodBlock(block.getState())) {
+                block.breakNaturally(tool);
+            }
+        });
+    }
+
 }

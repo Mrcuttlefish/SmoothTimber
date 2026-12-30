@@ -1,7 +1,5 @@
 package com.syntaxphoenix.spigot.smoothtimber.utilities.task;
 
-import static com.syntaxphoenix.spigot.smoothtimber.config.config.CutterConfig.GLOBAL_DEBUG;
-
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
@@ -20,9 +18,7 @@ public abstract class AbstractTask implements Runnable {
         try {
             doRun();
         } catch(Exception exp) {
-            if (GLOBAL_DEBUG) {
-                PluginUtils.sendConsoleError("Something went wrong while running a object task", exp);
-            }
+            PluginUtils.sendConsoleError("Something went wrong while running a object task", exp);
         } finally {
             latch.countDown();
         }

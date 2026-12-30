@@ -108,7 +108,7 @@ public final class VersionManager {
 
         Version lowest = null;
         for (VersionState state : states) {
-            Version current = getHighest(state);
+            Version current = getLowest(state);
             if (current == null || (lowest != null && !current.isLower(lowest))) {
                 continue;
             }

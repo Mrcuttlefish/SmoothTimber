@@ -10,6 +10,8 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import javax.annotation.processing.AbstractProcessor;
 import javax.annotation.processing.Messager;
@@ -103,6 +105,8 @@ public final class MCVersionEnumGenerator extends AbstractProcessor {
         source.addImport(ArrayList.class);
         source.addImport(Collections.class);
         source.addImport(List.class);
+        source.addImport(Matcher.class);
+        source.addImport(Pattern.class);
         source.addImport(Bukkit.class);
         source.addNestedType(join("\n", new String[] {
             "private static interface ChangerBuilder {",
@@ -185,12 +189,30 @@ public final class MCVersionEnumGenerator extends AbstractProcessor {
             "   if (minecraftVersion != null) {",
             "       return minecraftVersion;",
             "   }",
-            "   String versionStr = Bukkit.getVersion().split(\" \")[2].replace(\")\", \"\");",
-            "   Version version = Version.fromString(versionStr);",
-            "   if (version == null || version.major() == 0) {",
-            "       throw new IllegalStateException(String.format(\"Minecraft version is invalid: '%s'\", versionStr));",
+            "   Version version = parseVersion(Bukkit.getBukkitVersion());",
+            "   if (version == null) {",
+            "       Matcher matcher = Pattern.compile(\"\\\\(MC: ([^)]+)\\\\)\").matcher(Bukkit.getVersion());",
+            "       if (matcher.find()) {",
+            "           version = parseVersion(matcher.group(1));",
+            "       }",
+            "   }",
+            "   if (version == null) {",
+            "       throw new IllegalStateException(String.format(\"Minecraft version is invalid: '%s' / '%s'\", Bukkit.getBukkitVersion(), Bukkit.getVersion()));",
             "   }",
             "   return (minecraftVersion = version);",
+            "}"
+        }));
+        source.addMethod(join("\n", new String[] {
+            "private static Version parseVersion(String input) {",
+            "   if (input == null) {",
+            "       return null;",
+            "   }",
+            "   Matcher matcher = Pattern.compile(\"^\\\\s*(\\\\d+(?:\\\\.\\\\d+){0,2})\").matcher(input);",
+            "   if (!matcher.find()) {",
+            "       return null;",
+            "   }",
+            "   Version version = Version.fromString(matcher.group(1));",
+            "   return version.major() == 0 ? null : version;",
             "}"
         }));
         source.addMethod(join("\n", new String[] {
@@ -211,19 +233,24 @@ public final class MCVersionEnumGenerator extends AbstractProcessor {
             "   if (ALL_VERSIONS.length == 0) {",
             "       throw new IllegalStateException(\"No core version available\");",
             "   }",
-            "   MCVersion selected = ALL_VERSIONS[0];",
-            "   VersionState selectedState = VersionState.UNSUPPORTED;",
             "   for (MCVersion current : ALL_VERSIONS) {",
-            "       VersionState state = current.getState(version);",
-            "       if (state == VersionState.INCOMPATIBLE) {",
-            "           break;",
-            "       }",
-            "       selected = current;",
-            "       if ((selectedState = state) == VersionState.SUPPORTED || state == VersionState.UNSUPPORTED) {",
-            "           break;",
+            "       if (current.versionManager.has(VersionState.SUPPORTED, version)) {",
+            "           return new MCVersionResult(current, VersionState.SUPPORTED);",
             "       }",
             "   }",
-            "   return new MCVersionResult(selected, selectedState);",
+            "   MCVersion selected = null;",
+            "   Version selectedLowest = null;",
+            "   for (MCVersion current : ALL_VERSIONS) {",
+            "       Version lowest = current.versionManager.getLowest(VersionState.SUPPORTED);",
+            "       if (lowest != null && !version.isLower(lowest) && (selectedLowest == null || lowest.isHigher(selectedLowest))) {",
+            "           selected = current;",
+            "           selectedLowest = lowest;",
+            "       }",
+            "   }",
+            "   if (selected == null) {",
+            "       return new MCVersionResult(ALL_VERSIONS[0], VersionState.UNSUPPORTED);",
+            "   }",
+            "   return new MCVersionResult(selected, VersionState.UNTESTED);",
             "}"
         }));
 

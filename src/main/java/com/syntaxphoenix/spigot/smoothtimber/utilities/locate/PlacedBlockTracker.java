@@ -85,7 +85,7 @@ public final class PlacedBlockTracker {
     }
 
     public static boolean isPlayerPlaced(final Location location) {
-        return location != null && isPlayerPlaced(location.getBlock());
+        return location != null && Locator.access(location, () -> isPlayerPlaced(location.getBlock()), false);
     }
 
     /**

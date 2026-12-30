@@ -1,5 +1,7 @@
 package com.syntaxphoenix.spigot.smoothtimber.compatibility.coreprotect;
 
+import java.util.Map;
+
 import org.bukkit.Location;
 import org.bukkit.block.BlockState;
 import org.bukkit.event.EventHandler;
@@ -28,8 +30,9 @@ public class CoreProtectChopListener implements Listener {
     }
     
     private void handleChopEvent(final AsyncPlayerChoppedTreeEvent event) {
+        final Map<Location, BlockState> states = Locator.getBlockStates(event.getTreeLocation(), event.getBlockLocations());
         for (final Location location : event.getBlockLocations()) {
-            BlockState state = Locator.getBlockState(location);
+            final BlockState state = states.get(location);
             if (state == null) {
                 continue;
             }

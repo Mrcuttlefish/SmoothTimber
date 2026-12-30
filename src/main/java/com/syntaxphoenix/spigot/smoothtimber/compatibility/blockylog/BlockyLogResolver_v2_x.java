@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.bukkit.Location;
 import org.bukkit.World;
+import org.bukkit.block.BlockState;
 
 import com.syntaxphoenix.blockylog.BlockyApi;
 import com.syntaxphoenix.spigot.smoothtimber.utilities.PluginUtils;
@@ -47,6 +48,11 @@ public final class BlockyLogResolver_v2_x extends LocationResolver {
             }
         }
         return resolved;
+    }
+
+    @Override
+    public boolean isLoggedAsPlayerPlaced(final Location location, final BlockState state) {
+        return api.isPlayerPlaced(location);
     }
 
     @Override

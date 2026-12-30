@@ -92,6 +92,11 @@ public class LogBlockResolver extends LocationResolver {
         return block != null && isPlayerPlaced(location, block);
     }
 
+    @Override
+    public boolean isLoggedAsPlayerPlaced(final Location location, final BlockState state) {
+        return databaseAccessor.isPlayerPlaced(state);
+    }
+
     private boolean isPlayerPlaced(final Location location, final BlockState block) {
         return PlacedBlockTracker.isPlayerPlaced(location) || databaseAccessor.isPlayerPlaced(block);
     }

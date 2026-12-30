@@ -1,5 +1,7 @@
 package com.syntaxphoenix.spigot.smoothtimber.platform;
 
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.scheduler.BukkitScheduler;
 
 import com.syntaxphoenix.spigot.smoothtimber.SmoothTimber;
@@ -17,6 +19,11 @@ final class SpigotPlatform extends Platform {
     @Override
     protected void internalShutdown() {
         scheduler.cancelTasks(plugin);
+    }
+
+    @Override
+    public boolean isOwnedByCurrentThread(final Location location) {
+        return Bukkit.isPrimaryThread();
     }
 
     @Override

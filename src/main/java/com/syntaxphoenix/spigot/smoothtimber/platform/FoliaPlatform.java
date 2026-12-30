@@ -1,5 +1,6 @@
 package com.syntaxphoenix.spigot.smoothtimber.platform;
 
+import java.lang.reflect.Method;
 import java.util.concurrent.TimeUnit;
 
 import org.bukkit.Location;
@@ -21,6 +22,8 @@ final class FoliaPlatform extends Platform {
     private final RegionScheduler region;
     private final AsyncScheduler async;
 
+    private final Method ownershipCheck;
+
     public FoliaPlatform(final SmoothTimber plugin) {
         this.plugin = plugin;
         final Server server = plugin.getServer();
@@ -29,6 +32,13 @@ final class FoliaPlatform extends Platform {
         this.global = (GlobalRegionScheduler) reflect.run(server, "global");
         this.region = (RegionScheduler) reflect.run(server, "region");
         this.async = (AsyncScheduler) reflect.run(server, "async");
+        Method method;
+        try {
+            method = server.getClass().getMethod("isOwnedByCurrentRegion", Location.class);
+        } catch (NoSuchMethodException | SecurityException ignore) {
+            method = null;
+        }
+        this.ownershipCheck = method;
     }
 
     @Override
@@ -40,6 +50,18 @@ final class FoliaPlatform extends Platform {
     @Override
     public boolean isRegional() {
         return true;
+    }
+
+    @Override
+    public boolean isOwnedByCurrentThread(final Location location) {
+        if (ownershipCheck == null) {
+            return false;
+        }
+        try {
+            return (boolean) ownershipCheck.invoke(plugin.getServer(), location);
+        } catch (RuntimeException | ReflectiveOperationException ignore) {
+            return false;
+        }
     }
 
     @Override

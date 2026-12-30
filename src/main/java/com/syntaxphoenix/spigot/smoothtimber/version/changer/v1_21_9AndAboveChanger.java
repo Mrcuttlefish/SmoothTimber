@@ -1,6 +1,7 @@
 package com.syntaxphoenix.spigot.smoothtimber.version.changer;
 
 import org.bukkit.Material;
+import org.bukkit.Tag;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
 import org.bukkit.block.data.BlockData;
@@ -24,6 +25,10 @@ import com.syntaxphoenix.spigot.smoothtimber.version.manager.WoodType;
     "1.21.9",
     "1.21.10",
     "1.21.11",
+    "26.1",
+    "26.1.1",
+    "26.1.2",
+    "26.2",
     "26.3"
 })
 public final class v1_21_9AndAboveChanger implements VersionChanger {
@@ -106,7 +111,7 @@ public final class v1_21_9AndAboveChanger implements VersionChanger {
             return true;
         }
 
-        return getWoodType(material) != WoodType.OTHER;
+        return getWoodType(material) != WoodType.OTHER || Tag.LOGS.isTagged(material);
     }
 
     @Override
