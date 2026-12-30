@@ -20,6 +20,7 @@ import com.syntaxphoenix.spigot.smoothtimber.config.config.AddonConfig;
 import com.syntaxphoenix.spigot.smoothtimber.config.config.CutterConfig;
 import com.syntaxphoenix.spigot.smoothtimber.config.config.MessageConfig;
 import com.syntaxphoenix.spigot.smoothtimber.enchant.TimberEnchantListener;
+import com.syntaxphoenix.spigot.smoothtimber.enchant.TimberEnchantment;
 import com.syntaxphoenix.spigot.smoothtimber.listener.AutoSaplingListener;
 import com.syntaxphoenix.spigot.smoothtimber.listener.BlockBreakListener;
 import com.syntaxphoenix.spigot.smoothtimber.listener.BlockFallListener;
@@ -87,7 +88,9 @@ public class PluginUtils {
         pluginManager.registerEvents(new BlockFallListener(), MAIN);
         pluginManager.registerEvents(new BlockTrackingListener(), MAIN);
         pluginManager.registerEvents(new PluginLoadListener(), MAIN);
-        pluginManager.registerEvents(new TimberEnchantListener(), MAIN);
+        if (TimberEnchantment.isRegistered()) {
+            pluginManager.registerEvents(new TimberEnchantListener(), MAIN);
+        }
         pluginManager.registerEvents(new AutoSaplingListener(), MAIN);
     }
 
@@ -104,7 +107,9 @@ public class PluginUtils {
 
         COMMANDS.register(new HelpCommand(), "help", "?");
         COMMANDS.register(new ToggleCommand(), "toggle");
-        COMMANDS.register(new EnchantCommand(), "enchant");
+        if (TimberEnchantment.isRegistered()) {
+            COMMANDS.register(new EnchantCommand(), "enchant");
+        }
 
     }
 

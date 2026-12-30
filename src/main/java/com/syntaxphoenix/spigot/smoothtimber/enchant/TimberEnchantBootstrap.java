@@ -1,5 +1,6 @@
 package com.syntaxphoenix.spigot.smoothtimber.enchant;
 
+import java.io.File;
 import java.util.Collections;
 
 import org.bukkit.inventory.EquipmentSlotGroup;
@@ -28,6 +29,11 @@ import net.kyori.adventure.text.Component;
  * without {@code paper-plugin.yml} support never load this class at all.
  *
  * <p>
+ * When {@code enchantments.timber.enabled} is false nothing is registered, so
+ * the enchantment and its books don't exist on the server at all. Changing the
+ * setting needs a restart, because the registry is frozen after startup.
+ *
+ * <p>
  * Everything that touches the 1.21 registry API happens inside
  * {@link #bootstrap(BootstrapContext)} and is guarded: on a Paper version
  * without that API the registration simply fails and timber stays ungated
@@ -38,10 +44,25 @@ public final class TimberEnchantBootstrap implements PluginBootstrap {
 
     @Override
     public void bootstrap(final BootstrapContext context) {
+        if (!isEnabled(context)) {
+            context.getLogger().info("The Timber enchantment is disabled in the config, not registering it");
+            return;
+        }
+
         try {
             registerTimber(context);
         } catch (final Throwable throwable) {
             context.getLogger().warn("Could not register the Timber enchantment, timber will not require an enchantment: {}", throwable.toString());
+        }
+    }
+
+    private boolean isEnabled(final BootstrapContext context) {
+        try {
+            // Has to be the same file as in CutterConfig
+            return TimberEnchantToggle.isEnabled(new File("plugins/SmoothTimber", "config.yml"));
+        } catch (final Exception exception) {
+            context.getLogger().warn("Could not read the config, using the default for the Timber enchantment (enabled): {}", exception.toString());
+            return true;
         }
     }
 

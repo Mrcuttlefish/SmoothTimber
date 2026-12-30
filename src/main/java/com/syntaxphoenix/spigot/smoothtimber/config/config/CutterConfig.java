@@ -178,7 +178,10 @@ public final class CutterConfig extends STConfig {
             set("enchantments.timber.table-chance", TIMBER_ENCHANTMENT_TABLE_CHANCE = 1.0);
         }
         if (TIMBER_ENCHANTMENT_ENABLED && !TimberEnchantment.isRegistered()) {
-            getLogger().warning("Timber enchantment gating is enabled, but the Timber enchantment is not registered on this server (it needs Paper 1.21+). Timber will work without the enchantment until then.");
+            getLogger().warning("Timber enchantment gating is enabled, but the Timber enchantment is not registered on this server (it needs Paper 1.21+, and a restart if you just enabled it). Timber will work without the enchantment until then.");
+        }
+        if (!TIMBER_ENCHANTMENT_ENABLED && TimberEnchantment.isRegistered()) {
+            getLogger().warning("The Timber enchantment is disabled, but it was registered when the server started. Restart the server to remove it and its books.");
         }
 
         ENABLE_EXCLUSION = check("exclusion.enabled", ENABLE_EXCLUSION);
